@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Saqoosocialboost - SMM Panel</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; padding: 0; background: #f9fafb; color: #111827; }
+    header { background: #0ea5e9; color: white; padding: 1rem; text-align: center; }
+    main { max-width: 900px; margin: 2rem auto; padding: 1rem; background: white; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .box { background:#f3f4f6; padding:1rem; border-radius:8px; margin-bottom:1rem; }
+    button { background:#0ea5e9; color:white; border:none; padding:0.5rem 1rem; border-radius:5px; cursor:pointer; }
+    button:hover { background:#0284c7; }
+    table { width:100%; border-collapse:collapse; margin-top:1rem; }
+    th, td { border:1px solid #ddd; padding:8px; text-align:left; }
+    th { background:#f3f4f6; }
+    input, select { padding:6px; margin:4px 0; }
+    .hidden { display:none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Saqoosocialboost - SMM Panel</h1>
+  </header>
+  <main>
+    <!-- Auth Section -->
+    <div id="authSection" class="box">
+      <h2>Login / Signup</h2>
+      <form id="authForm">
+        <label>Username: <input id="authUser" type="text" required></label><br>
+        <label>Password: <input id="authPass" type="password" required></label><br>
+        <button type="submit">Login</button>
+        <button type="button" onclick="signup()">Signup</button>
+      </form>
+    </div>
+
+    <!-- User Panel -->
+    <div id="userPanel" class="hidden">
+      <h2>Welcome, <span id="username"></span></h2>
+      <button onclick="logout()">Logout</button>
+
+      <!-- Wallet -->
+      <div class="box">
+        <h3>Wallet</h3>
+        <p><strong>Balance:</strong> $<span id="balance">0.00</span></p>
+        <form id="walletForm">
+          <label>Amount: <input id="funds" type="number" placeholder="10" required /></label><br>
+          <label>Payment Method:
+            <select id="paymentMethod" required onchange="showPaymentDetails()">
+              <option value="JazzCash">JazzCash</option>
+              <option value="Easypaisa">Easypaisa</option>
+              <option value="PayPal">PayPal</option>
+            </select>
+          </label><br>
+          <div id="paymentInfo" style="margin:8px 0; font-weight:bold; color:#0ea5e9;"></div>
+          <label>Transaction ID: <input id="paymentDetail" type="text" placeholder="Enter Txn ID after sending" required /></label><br>
+          <button type="submit">Confirm Payment</button>
+        </form>
+      </div>
+
+      <!-- Services -->
+      <div class="box">
+        <h3>Available Services</h3>
+        <p><strong>TikTok Followers</strong> – $1.10 per 1000 <br> Min: 100 • Max: 10,000</p>
+        <p><strong>Instagram Followers</strong> – $2.20 per 1000 <br> Min: 50 • Max: 5,000</p>
+      </div>
+
+      <!-- Orders -->
+      <div class="box">
+        <h3>Place Order</h3>
+        <form id="orderForm">
+          <label>Service: <input id="service" type="text" placeholder="Service name" required /></label><br>
+          <label>Link: <input id="link" type="url" placeholder="https://..." required /></label><br>
+          <label>Quantity: <input id="quantity" type="number" placeholder="1000" required /></label><br>
+          <button type="submit">Submit Order</button>
+        </form>
+
+        <h3>Orders History</h3>
+        <table id="ordersTable">
+          <thead><tr><th>Service</th><th>Link</th><th>Qty</th><th>Status</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <!-- Tickets -->
+      <div class="box">
+        <h3>Support Tickets</h3>
+        <form id="ticketForm">
+          <label>Subject: <input id="ticketSubject" type="text" required /></label><br>
+          <label>Message: <input id="ticketMsg" type="text" required /></label><br>
+          <button type="submit">Submit Ticket</button>
+        </form>
+        <ul id="ticketsList"></ul>
+      </div>
+    </div>
+
+    <!-- Admin Panel -->
+    <div id="adminPanel" class="hidden">
+      <h2>Admin Panel</h2>
+      <button onclick="logout()">Logout</button>
+
+      <div class="box">
+        <h3>All Orders</h3>
+        <table id="adminOrders"><thead><tr><th>User</th><th>Service</th><th>Qty</th><th>Status</th></tr></thead><tbody></tbody></table>
+      </div>
+
+      <div class="box">
+        <h3>All Tickets</h3>
+        <ul id="adminTickets"></ul>
+      </div>
+
+      <div class="box">
+        <h3>Update User Balance</h3>
+        <form id="balanceForm">
+          <label>Username: <input id="balanceUser" type="text" required></label><br>
+          <label>Amount (Add): <input id="balanceAmount" type="number" required></label><br>
+          <button type="submit">Add Balance</button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <footer style="text-align:center; padding:1rem; background:#f3f4f6;">
+    © 2025 Saqoosocialboost. All rights reserved.
+  </footer>
+
+  <script>
+    let users = JSON.parse(localStorage.getItem("users")) || {};
+    let currentUser = localStorage.getItem("currentUser") || null;
+
+    function saveUsers(){ localStorage.setItem("users", JSON.stringify(users)); }
+
+    function signup(){
+      const u = document.getElementById("authUser").value;
+      const p = document.getElementById("authPass").value;
+      if(users[u]) return alert("User already exists!");
+      users[u] = { password:p, balance:0, orders:[], tickets:[] };
+      saveUsers(); alert("Signup successful, now login.");
+    }
+
+    document.getElementById("authForm").addEventListener("submit", e=>{
+      e.preventDefault();
+      const u=document.getElementById("authUser").value;
+      const p=document.getElementById("authPass").value;
+      if(u==="admin" && p==="admin123"){ currentUser="admin"; }
+      else if(users[u] && users[u].password===p){ currentUser=u; }
+      else return alert("Invalid login!");
+      localStorage.setItem("currentUser", currentUser);
+      render();
+    });
+
+    function logout(){ currentUser=null; localStorage.removeItem("currentUser"); render(); }
+
+    function render(){
+      document.getElementById("authSection").classList.add("hidden");
+      document.getElementById("userPanel").classList.add("hidden");
+      document.getElementById("adminPanel").classList.add("hidden");
+
+      if(!currentUser){ document.getElementById("authSection").classList.remove("hidden"); return; }
+      if(currentUser==="admin"){ document.getElementById("adminPanel").classList.remove("hidden"); renderAdmin(); return; }
+      
+      document.getElementById("userPanel").classList.remove("hidden");
+      document.getElementById("username").textContent=currentUser;
+      document.getElementById("balance").textContent=users[currentUser].balance.toFixed(2);
+      renderOrders(); renderTickets();
+    }
+
+    // Wallet Payment Info
+    function showPaymentDetails(){
+      const method=document.getElementById("paymentMethod").value;
+      const info=document.getElementById("paymentInfo");
+      if(method==="JazzCash") info.innerHTML="Send payment to JazzCash Number: 03001234567";
+      else if(method==="Easypaisa") info.innerHTML="Send payment to Easypaisa Number: 03007654321";
+      else if(method==="PayPal") info.innerHTML="Send payment to PayPal Email: saqoosocialboost@gmail.com";
+    }
+
+    // Wallet Add Funds (Manual Confirmation)
+    document.getElementById("walletForm").addEventListener("submit", e=>{
+      e.preventDefault();
+      alert("Transaction submitted! Admin will verify and add funds manually.");
+      e.target.reset();
+    });
+
+    // Orders
+    document.getElementById("orderForm").addEventListener("submit", e=>{
+      e.preventDefault();
+      const s=document.getElementById("service").value;
+      const l=document.getElementById("link").value;
+      const q=parseInt(document.getElementById("quantity").value);
+      let price=0;
+      if(s.toLowerCase().includes("tiktok")) price=1.10;
+      if(s.toLowerCase().includes("instagram")) price=2.20;
+      const cost=(q/1000)*price;
+      if(users[currentUser].balance<cost) return alert("Insufficient balance!");
+      users[currentUser].balance-=cost;
+      users[currentUser].orders.push({service:s, link:l, qty:q, status:"Pending"});
+      saveUsers(); render();
+      e.target.reset();
+    });
+
+    function renderOrders(){
+      const tbody=document.querySelector("#ordersTable tbody");
+      tbody.innerHTML="";
+      users[currentUser].orders.forEach(o=>{
+        tbody.innerHTML+=`<tr><td>${o.service}</td><td><a href="${o.link}" target="_blank">View</a></td><td>${o.qty}</td><td>${o.status}</td></tr>`;
+      });
+    }
+
+    // Tickets
+    document.getElementById("ticketForm").addEventListener("submit", e=>{
+      e.preventDefault();
+      const sub=document.getElementById("ticketSubject").value;
+      const msg=document.getElementById("ticketMsg").value;
+      users[currentUser].tickets.push({subject:sub, msg:msg, status:"Open"});
+      saveUsers(); renderTickets(); e.target.reset();
+    });
+
+    function renderTickets(){
+      const list=document.getElementById("ticketsList");
+      list.innerHTML="";
+      users[currentUser].tickets.forEach(t=>{
+        list.innerHTML+=`<li><b>${t.subject}:</b> ${t.msg} [${t.status}]</li>`;
+      });
+    }
+
+    // Admin
+    function renderAdmin(){
+      const ao=document.querySelector("#adminOrders tbody");
+      ao.innerHTML="";
+      Object.keys(users).forEach(u=>{
+        users[u].orders.forEach(o=>{
+          ao.innerHTML+=`<tr><td>${u}</td><td>${o.service}</td><td>${o.qty}</td><td>${o.status}</td></tr>`;
+        });
+      });
+      const at=document.getElementById("adminTickets");
+      at.innerHTML="";
+      Object.keys(users).forEach(u=>{
+        users[u].tickets.forEach(t=>{
+          at.innerHTML+=`<li><b>${u}</b>: ${t.subject} - ${t.msg} [${t.status}]</li>`;
+        });
+      });
+    }
+
+    // Admin Balance Update
+    document.getElementById("balanceForm").addEventListener("submit", e=>{
+      e.preventDefault();
+      const u=document.getElementById("balanceUser").value;
+      const amt=parseFloat(document.getElementById("balanceAmount").value);
+      if(!users[u]) return alert("User not found!");
+      users[u].balance+=amt;
+      saveUsers(); alert(`$${amt} added to ${u}'s wallet!`);
+      e.target.reset();
+    });
+
+    render();
+  </script>
+</body>
+</html>
